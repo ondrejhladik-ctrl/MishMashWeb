@@ -46,6 +46,8 @@
 
 /* ─── 02 ZÁKLAD ─── */
 *, *::before, *::after { box-sizing: border-box; }
+/* mobil: bez šedého záblesku při klepnutí (odkazy a tlačítka mají vlastní animace) */
+a, button, label, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
 html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -379,7 +381,8 @@ a:focus-visible .roll > span, button:focus-visible .roll > span { transform: tra
 .duo-a { fill: var(--a); transition: fill .7s var(--ease); }
 .duo-b { fill: var(--b); transition: fill .7s var(--ease); }
 
-/* fotky v barvách páru (černá → A → B) přes SVG filtr; hover = skutečné barvy */
+/* fotky v barvách páru (černá → A → B) přes SVG filtr; hover = skutečné barvy.
+   Fotky na webu jsou už předbarvené v img/tri/<pár>/ (SVG filtr je na telefonech pomalý) – třída .tri je jen pro nové fotky. */
 .tri img { filter: var(--tri); }
 
 /* běžící pás textu */
@@ -398,7 +401,6 @@ a:focus-visible .roll > span, button:focus-visible .roll > span { transform: tra
     font-size: clamp(40px, calc(96 * var(--u)), 124px);
     font-weight: 900; line-height: .95; letter-spacing: -.045em;
     text-transform: uppercase; white-space: nowrap;
-    transform: skewX(var(--skew, 0deg));
 }
 .mq-word.o { color: transparent; -webkit-text-stroke: max(1.5px, calc(2.5 * var(--u))) currentColor; }
 .mq-word.i { font-style: italic; font-weight: 300; }
@@ -706,6 +708,15 @@ a.gig:hover .gig-cta { background: var(--on-a); color: var(--a); border-color: v
     pointer-events: none;
     transition: color .7s var(--ease);
 }
+/* JS z kopie udělá kruhovou „čočku“: čočka i obsah se jen posouvají transformem (bez překreslování) */
+.ph-copy.is-lens {
+    inset: auto; left: 0; top: 0;
+    clip-path: none; border-radius: 50%; overflow: hidden;
+    opacity: 0; will-change: transform;
+    transition: color .7s var(--ease), opacity 1s ease .25s;
+}
+.ph-copy.is-lens.is-on { opacity: 1; }
+.ph-copy-in { position: absolute; left: 0; top: 0; display: block; will-change: transform; }
 .ph-bottom {
     display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px var(--gap); align-items: end;
     padding-top: 16px;
@@ -778,6 +789,11 @@ a.gig:hover .gig-cta { background: var(--on-a); color: var(--a); border-color: v
     font-weight: 900; line-height: 1; letter-spacing: -.04em; word-spacing: .12em; text-transform: uppercase;
     overflow-wrap: normal; hyphens: none;
 }
+/* míchání písmen ve jméně: originál drží místo (průhledný), míchaná písmena jsou ve vrstvě nad ním */
+[data-scramble] { position: relative; }
+[data-scramble].is-scrambling .sc-w { color: transparent; }
+.sc-ov { position: absolute; inset: 0; pointer-events: none; }
+.sc-box { position: absolute; white-space: nowrap; }
 .member-role {
     display: inline-block; margin-top: 18px;
     padding: 8px 14px; background: var(--b); color: var(--on-b);

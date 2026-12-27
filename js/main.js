@@ -46,8 +46,11 @@
 
 
     /* ─── JEDNA SMYČKA requestAnimationFrame PRO VŠECHNY ANIMACE ─── */
-    var tasks = [];
+    var tasks = [], reads = [];
     function onFrame(fn) { tasks.push(fn); }
+    // čtení rozložení (getBoundingClientRect, elementsFromPoint…) běží na začátku snímku, ještě před zápisy stylů –
+    // prohlížeč pak nemusí uprostřed snímku nic přepočítávat (žádné vynucené přepočty = plynulejší scroll)
+    function onRead(fn) { reads.push(fn); }
     var scroll = { y: window.scrollY, v: 0 };      // v = vyhlazená rychlost scrollu (px / snímek)
     var lenis = null;
     if (!REDUCED && HOVER && typeof window.Lenis === 'function') {
@@ -62,6 +65,7 @@
         var y = window.scrollY;
         scroll.v = lerp(scroll.v, y - scroll.y, 0.25);
         scroll.y = y;
+        for (var r = 0; r < reads.length; r++) reads[r](dt, now);
         for (var i = 0; i < tasks.length; i++) tasks[i](dt, now);
         requestAnimationFrame(loop);
     }
@@ -219,7 +223,7 @@
     function showCreature(row) {
         if (!creatureBox || !row.dataset.img || MOBILE.matches) return;
         if (!creature) {
-            creature = el('div', 'creature tri');
+            creature = el('div', 'creature');           // fotky v menu jsou už předbarvené (img/tri/…), bez SVG filtru
             creatureImg = el('img');
             creatureImg.alt = '';
             creatureImg.decoding = 'async';
@@ -440,18 +444,31 @@
     qsa('.ph-title').forEach(function (title, n) {
         var copy = qs('.ph-copy', title);
         if (!copy || REDUCED) return;
+        // reflektor = kruhová „čočka“ posouvaná transformem a v ní kopie titulku posunutá přesně opačně,
+        // takže písmena stojí na místě – jen se skládají vrstvy, nic se každý snímek nepřekresluje
+        var inner = el('span', 'ph-copy-in');
+        while (copy.firstChild) inner.appendChild(copy.firstChild);
+        copy.appendChild(inner);
+        copy.classList.add('is-lens');
         var zone = title.closest('.page-hero') || title;
-        var w = 1, h = 1, x = -1, y = -1, tx = 0, ty = 0, r = 0, hover = false, vis = false;
-        function size() { w = title.offsetWidth; h = title.offsetHeight; }
+        var w = 1, h = 1, x = -1, y = -1, tx = 0, ty = 0, R = 70, hover = false, vis = false, vw = window.innerWidth;
+        function size() {
+            w = title.offsetWidth; h = title.offsetHeight; R = Math.max(70, h * 0.62);
+            copy.style.width = copy.style.height = (2 * R).toFixed(1) + 'px';
+            inner.style.width = w + 'px'; inner.style.height = h + 'px';
+        }
         size();
-        window.addEventListener('resize', size);
+        window.addEventListener('resize', function () {
+            if (window.innerWidth === vw) return;           // mobil: lišta prohlížeče mění jen výšku
+            vw = window.innerWidth; size();
+        });
         zone.addEventListener('pointermove', function (e) {
             if (e.pointerType !== 'mouse') return;
             var b = title.getBoundingClientRect();
             tx = e.clientX - b.left; ty = e.clientY - b.top; hover = true;
         });
         zone.addEventListener('pointerleave', function () { hover = false; });
-        inView(title, function (v) { vis = v; if (v) size(); });
+        inView(title, function (v) { vis = v; if (v) { size(); copy.classList.add('is-on'); } });
         onFrame(function (dt, now) {
             if (!vis) return;
             if (!hover) {
@@ -462,10 +479,9 @@
             if (x < 0) { x = tx; y = ty; }
             x = lerp(x, tx, 0.09 * dt);
             y = lerp(y, ty, 0.09 * dt);
-            r = lerp(r, Math.max(70, h * 0.62), 0.05 * dt);
-            copy.style.setProperty('--x', x.toFixed(1) + 'px');
-            copy.style.setProperty('--y', y.toFixed(1) + 'px');
-            copy.style.setProperty('--r', r.toFixed(1) + 'px');
+            var ox = (x - R).toFixed(2), oy = (y - R).toFixed(2);
+            copy.style.transform = 'translate3d(' + ox + 'px,' + oy + 'px,0)';
+            inner.style.transform = 'translate3d(' + (-ox) + 'px,' + (-oy) + 'px,0)';
         });
     });
 
@@ -507,9 +523,12 @@
             track.appendChild(unitEl.cloneNode(true));
             copies++;
         }
-        var x = 0, dir = -1, w = unitEl.offsetWidth, vis = false;
+        var x = 0, dir = -1, w = unitEl.offsetWidth, vis = false, vw = window.innerWidth;
         inView(m, function (v) { vis = v; });
-        window.addEventListener('resize', function () { w = unitEl.offsetWidth; });
+        window.addEventListener('resize', function () {
+            if (window.innerWidth === vw) return;           // mobil: lišta prohlížeče mění jen výšku
+            vw = window.innerWidth; w = unitEl.offsetWidth;
+        });
         if (REDUCED) return;
         onFrame(function (dt) {
             if (!vis || !w) return;
@@ -517,8 +536,8 @@
             x += dir * (1.15 + Math.min(Math.abs(scroll.v) * 0.55, 32)) * dt;
             if (x <= -w) x += w;
             if (x > 0) x -= w;
-            track.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
-            m.style.setProperty('--skew', clamp(-scroll.v * 0.3, -14, 14).toFixed(2) + 'deg');
+            // posun i náklon celého pásu jedním transformem → grafika jen posouvá hotovou vrstvu, nic se nepřekresluje
+            track.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0) skewX(' + clamp(-scroll.v * 0.3, -14, 14).toFixed(2) + 'deg)';
         });
     });
 
@@ -704,21 +723,46 @@
 
     /* ─── ČLENOVÉ – míchání písmen ve jméně + paralaxa velkého slova v pozadí ─── */
     var GLYPHS = 'MISHAMASH✱#*/+=';
+    // skutečné jméno zůstává na místě (jen průhledné) a míchaná písmena se kreslí do vrstvy nad ním,
+    // každé slovo přesně na místo svého originálu → jméno nemění šířku ani zalomení a nic pod ním neposkočí
     function scramble(node) {
-        var final = node.dataset.text || node.textContent;
+        var final = node.dataset.text || node.textContent.trim();
         node.dataset.text = final;
         if (!node.hasAttribute('aria-label')) node.setAttribute('aria-label', final);
         if (REDUCED || node._busy) return;
         node._busy = true;
+        if (!node._words) {
+            node.textContent = '';
+            node._words = final.split(' ').map(function (w, i, arr) {
+                var s = el('span', 'sc-w', w);
+                node.appendChild(s);
+                if (i < arr.length - 1) node.appendChild(document.createTextNode(' '));
+                return s;
+            });
+        }
+        var ov = el('span', 'sc-ov');
+        ov.setAttribute('aria-hidden', 'true');
+        var boxes = node._words.map(function (s) {
+            var b = el('span', 'sc-box');
+            b.style.left = s.offsetLeft + 'px';
+            b.style.top = s.offsetTop + 'px';
+            b.style.lineHeight = s.offsetHeight + 'px';        // řádek = výška písma → písmena sedí přesně na originálu
+            ov.appendChild(b);
+            return b;
+        });
+        node.appendChild(ov);
+        node.classList.add('is-scrambling');
         var start = performance.now(), dur = 650;
         (function step(now) {
-            var p = clamp((now - start) / dur, 0, 1), n = Math.floor(p * final.length), out = '';
-            for (var i = 0; i < final.length; i++) {
-                out += (i < n || final[i] === ' ') ? final[i] : GLYPHS[(Math.random() * GLYPHS.length) | 0];
-            }
-            node.textContent = out;
+            var p = clamp((now - start) / dur, 0, 1), n = Math.floor(p * final.length), k = 0;
+            node._words.forEach(function (s, wi) {
+                var w = s.textContent, out = '';
+                for (var i = 0; i < w.length; i++, k++) out += k < n ? w[i] : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+                k++;                                            // mezera mezi slovy
+                boxes[wi].textContent = out;
+            });
             if (p < 1) requestAnimationFrame(step);
-            else { node.textContent = final; node._busy = false; }
+            else { node.removeChild(ov); node.classList.remove('is-scrambling'); node._busy = false; }
         })(start);
     }
     qsa('[data-scramble]').forEach(function (node) {
@@ -845,8 +889,11 @@
             layout();
             setTimeout(paintEdge, 1200);
         }, { threshold: 0.05 });
-        var rT;
+        var rT, gw = window.innerWidth;
         window.addEventListener('resize', function () {
+            // mřížka závisí jen na šířce (mobil: lišta prohlížeče mění výšku), hromada i na výšce okna
+            if (window.innerWidth === gw && mode === 'grid') return;
+            gw = window.innerWidth;
             clearTimeout(rT);
             rT = setTimeout(function () {
                 var m = canPile() ? 'pile' : 'grid';         // okno se zúžilo / rozšířilo přes hranici mobilu
@@ -1014,7 +1061,11 @@
         });
         sizeAll();
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeAll);
-        window.addEventListener('resize', sizeAll);
+        var fw = window.innerWidth;
+        window.addEventListener('resize', function () {
+            if (window.innerWidth === fw) return;            // klávesnice / lišta prohlížeče mění jen výšku
+            fw = window.innerWidth; sizeAll();
+        });
 
         function setStatus(msg, isErr) {
             if (!status) return;
@@ -1117,7 +1168,7 @@
             if (p.length > 3 && p[3] === 0) return null;          // průhledné → hledat dál
             return (0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]) / 255;
         }
-        var lastY = -1, lastW = -1;
+        var lastY = -1, lastW = -1, lastT = 0;
         function check() {
             if (isOpen || !site) return;
             var x = site.getBoundingClientRect().left + 30, y = 40;
@@ -1130,9 +1181,11 @@
             }
             bar.classList.toggle('is-dark', L !== null && L > 0.5);
         }
-        onFrame(function () {
-            if (scroll.y === lastY && window.innerWidth === lastW) return;
-            lastY = scroll.y; lastW = window.innerWidth;
+        onRead(function (dt, now) {
+            var w = window.innerWidth;
+            if (scroll.y === lastY && w === lastW) return;
+            if (w === lastW && now - lastT < 90) return;      // během scrollu stačí ~11× za sekundu (barva má stejně přechod .3 s)
+            lastY = scroll.y; lastW = w; lastT = now;
             check();
         });
         window.addEventListener('load', check);
@@ -1150,8 +1203,11 @@
     runIntro(function () { requestAnimationFrame(function () { requestAnimationFrame(arrive); }); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitStretch(); paintEdge(); });
     window.addEventListener('load', function () { fitStretch(); paintEdge(); });
-    var resizeT;
+    var resizeT, lastRW = window.innerWidth;
     window.addEventListener('resize', function () {
+        // mobil: schování lišty prohlížeče mění jen výšku → nic nepřepočítávat (na počítači výška mění sekce s vh, takže ano)
+        if (window.innerWidth === lastRW && MOBILE.matches) return;
+        lastRW = window.innerWidth;
         clearTimeout(resizeT);
         resizeT = setTimeout(function () { fitStretch(); paintEdge(); }, 120);
     });
