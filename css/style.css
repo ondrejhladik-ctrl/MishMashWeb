@@ -629,6 +629,14 @@ a.gig:hover .gig-cta { background: var(--on-a); color: var(--a); border-color: v
 }
 .gigs-empty a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 
+/* fotky z posledního koncertu pod „Odehráno“ – v řádku stejně vysoké (--ar = poměr stran), na mobilu první přes celou šířku */
+.gig-shots { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(16px, calc(24 * var(--u)), 32px); }
+.gig-shot { flex: var(--ar) 1 0; min-width: 0; aspect-ratio: var(--ar); overflow: hidden; }
+.gig-shot img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease-out); }
+.gig-shot:hover img { transform: scale(1.05); }
+.gig-shots-credit { margin: 14px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.gig-shots-credit a { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+
 /* ROZCESTNÍK na úvodu */
 .ix-list { border-top: var(--line) solid currentColor; }
 .ix-row {
@@ -1142,10 +1150,10 @@ html.has-cursor [data-cursor], html.has-cursor [data-cursor] * { cursor: none; }
     .tb-nav { display: none; }
     .gig { grid-template-columns: minmax(130px, 200px) 1fr minmax(150px, auto); }
     .gig-venue { grid-column: 2; }
-    .gig-time { display: none; }
-    .gig-cta { grid-row: 1 / span 2; grid-column: 3; }
+    .gig-time { grid-column: 2; }
+    .gig-cta { grid-row: 1 / span 3; grid-column: 3; }
     .gig-city { align-self: end; }
-    .gig-date { grid-row: 1 / span 2; }
+    .gig-date { grid-row: 1 / span 3; }
 }
 
 /* mobil + dotyková zařízení: menu se neodklápí, ale list stránky odjede doprava */
@@ -1191,6 +1199,8 @@ html.has-cursor [data-cursor], html.has-cursor [data-cursor] * { cursor: none; }
     .gig-cta { grid-row: 1; grid-column: 2; align-self: start; }
     .gig-city { grid-column: 1 / -1; }
     .gig-venue { grid-column: 1 / -1; }
+    .gig-time { grid-column: 1 / -1; }
+    .gig-shot:first-child { flex-basis: 100%; }
     .ix-row { grid-template-columns: 34px 1fr; }
     .ix-desc { display: none; }
     .ix-float { display: none; }

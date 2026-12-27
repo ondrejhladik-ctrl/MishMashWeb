@@ -17,7 +17,5 @@
 
 window.MM_KONCERTY = [
     { datum: '2026-12-14', cas: '19:00', mesto: 'Praha', misto: 'Křest EP Pohár emocí – Kampus Hybernská', odkaz: 'https://www.kampushybernska.cz/program/hyb4-hudba-mish-mash-krest-ep-pohar-emoci', tlacitko: 'Více info' },
-
-    // ZATÍM SCHOVANÉ – až bude možné, smaž „//“ na začátku řádku:
-    // { datum: '2027-01-09', mesto: '', misto: 'Support na křtu kapely Finers', pozn: 'Info brzy' },
+    { datum: '2027-01-09', cas: '18:30', mesto: 'Praha', misto: 'Subtera Fest, křest alba Finers – Subzero', odkaz: 'https://connect.boomevents.org/cs/subtera-jrtcj/subtera-fest-mbuev', tlacitko: 'Vstupenky' },
 ];
