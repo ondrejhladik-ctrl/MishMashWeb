@@ -744,18 +744,17 @@
     });
 
 
-    /* ─── FOTKY – hromada (táhni myší) ⇄ mřížka, lightbox ─── */
+    /* ─── FOTKY – hromada (táhni myší), na mobilu mřížka; filtr Koncerty / All, lightbox ───
+       Do filtru „Koncerty“ patří fotky s atributem data-tag="koncerty" na <button class="ph">. */
     qsa('[data-gallery]').forEach(function (gal) {
-        var items = qsa('.ph', gal), btns = qsa('[data-mode]');
+        var items = qsa('.ph', gal), btns = qsa('[data-filter]');
         if (!items.length) return;
-        // hromada jen s myší na širší obrazovce; přepínač se ukáže/schová i při změně velikosti okna
+        var vis = items;                                   // fotky, které zrovna projdou filtrem
+        // hromada jen s myší na širší obrazovce, jinak mřížka
         function canPile() { return !MOBILE.matches; }
-        var toggle = btns.length ? btns[0].closest('.gal-toggle') : null;
-        function syncToggle() { if (toggle) toggle.style.display = ''; }   // přepínač je vidět vždy
         var mode = canPile() ? 'pile' : 'grid', pos = [], z = items.length + 10, first = true;
         // první fotky v HTML leží v hromadě navrchu
         items.forEach(function (it, i) { it.style.zIndex = items.length - i; });
-        syncToggle();
         function rnd(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
         function ratio(it) { return (+it.dataset.h || 3) / (+it.dataset.w || 4); }
 
@@ -767,26 +766,34 @@
             if (mode === 'grid') {
                 var hs = [];
                 for (var c = 0; c < cols; c++) hs.push(0);
-                items.forEach(function (it, i) {
-                    var col = hs.indexOf(Math.min.apply(null, hs));
+                vis.forEach(function (it) {
+                    var i = items.indexOf(it), col = hs.indexOf(Math.min.apply(null, hs));
                     pos[i] = { x: col * (cw + gap), y: hs[col], r: 0, s: 1 };
                     hs[col] += cw * ratio(it) + gap;
                 });
                 gal.style.height = Math.round(Math.max.apply(null, hs) - gap) + 'px';
             } else {
                 var H = clamp(window.innerHeight * 0.92, 640, 1040);
-                items.forEach(function (it, i) {
-                    var rr = ratio(it), vw = W * (rr > 1 ? 0.16 : 0.22) * (0.85 + rnd(i + 1) * 0.4);
+                // málo fotek (filtr) → o něco větší a rozházené rovnoměrně ve dvou řadách, ať se neshluknou na jednu kupu
+                var few = vis.length <= 14, big = few ? 1.2 : 1, fc = Math.ceil(vis.length / 2);
+                vis.forEach(function (it, k) {
+                    var i = items.indexOf(it), rr = ratio(it), vw = W * big * (rr > 1 ? 0.16 : 0.22) * (0.85 + rnd(i + 1) * 0.4);
                     pos[i] = {
                         x: 16 + rnd(i + 7) * Math.max(0, W - vw - 32),
                         y: 16 + rnd(i + 13) * Math.max(0, H - vw * rr - 32),
                         r: (rnd(i + 21) - 0.5) * 28,
                         s: vw / cw
                     };
+                    if (few) {
+                        var cx = (k % fc + 0.5 + (rnd(i + 7) - 0.5) * 0.35) / fc, cy = (k < fc ? 0.27 : 0.73) + (rnd(i + 13) - 0.5) * 0.12;
+                        pos[i].x = clamp(W * cx - vw / 2, 16, Math.max(16, W - vw - 16));
+                        pos[i].y = clamp(H * cy - vw * rr / 2, 16, Math.max(16, H - vw * rr - 16));
+                        pos[i].r *= 0.7;
+                    }
                 });
                 gal.style.height = Math.round(H) + 'px';
             }
-            items.forEach(function (it, i) { apply(it, pos[i]); });
+            vis.forEach(function (it) { apply(it, pos[items.indexOf(it)]); });
         }
         function apply(it, p) {
             it.style.setProperty('--x', p.x.toFixed(1) + 'px');
@@ -798,20 +805,32 @@
             mode = m;
             gal.classList.toggle('is-pile', m === 'pile');
             gal.classList.toggle('is-grid', m === 'grid');
-            btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
             items.forEach(function (it) { it.setAttribute('data-cursor', m === 'pile' ? 'Táhni' : 'Zvětšit'); });
             layout();
             setTimeout(paintEdge, 1000);
         }
-        btns.forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
+        function heap(i) { return { x: gal.clientWidth / 2 - 150, y: 120, r: (rnd(i + 3) - 0.5) * 40, s: 0.6 }; }   // kupka uprostřed
+        function setFilter(f) {
+            btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filter === f)); });
+            vis = items.filter(function (it) { return f === 'all' || it.dataset.tag === f; });
+            items.forEach(function (it, i) {
+                var off = vis.indexOf(it) < 0;
+                if (it.hidden && !off) { it.style.transition = 'none'; apply(it, heap(i)); }   // vrací se → vyletí z kupky
+                it.hidden = off;
+            });
+            void gal.offsetWidth;
+            items.forEach(function (it) { it.style.transition = ''; });
+            layout();
+            setTimeout(paintEdge, 1000);
+        }
+        btns.forEach(function (b) { b.addEventListener('click', function () { setFilter(b.dataset.filter); }); });
 
         // start: všechny fotky na jedné kupce uprostřed → při příjezdu se rozletí
         gal.classList.add('is-ready', mode === 'pile' ? 'is-pile' : 'is-grid');
         if (mode === 'grid') items.forEach(function (it) { it.setAttribute('data-cursor', 'Zvětšit'); });
-        var W0 = gal.clientWidth;
         items.forEach(function (it, i) {
             it.style.transition = 'none';
-            apply(it, { x: W0 / 2 - 150, y: 120, r: (rnd(i + 3) - 0.5) * 40, s: 0.6 });
+            apply(it, heap(i));
         });
         gal.style.height = clamp(window.innerHeight * 0.92, 640, 1040) + 'px';
         void gal.offsetWidth;
@@ -830,8 +849,9 @@
         window.addEventListener('resize', function () {
             clearTimeout(rT);
             rT = setTimeout(function () {
-                syncToggle();
-                if (!first) layout();
+                var m = canPile() ? 'pile' : 'grid';         // okno se zúžilo / rozšířilo přes hranici mobilu
+                if (m !== mode) setMode(m);
+                else if (!first) layout();
                 paintEdge();
             }, 160);
         });
@@ -876,11 +896,11 @@
         if (!lb) return;
         var lbImg = qs('.lb-img', lb), lbCount = qs('.lb-count', lb), cur = 0, back = null, sx = 0;
         function show(i) {
-            cur = (i + items.length) % items.length;
-            var it = items[cur], im = qs('img', it);
+            cur = (i + vis.length) % vis.length;             // listuje se jen vyfiltrovanými fotkami
+            var it = vis[cur], im = qs('img', it);
             lbImg.src = it.dataset.full || im.currentSrc || im.src;
             lbImg.alt = im.alt;
-            lbCount.textContent = pad2(cur + 1) + ' / ' + pad2(items.length);
+            lbCount.textContent = pad2(cur + 1) + ' / ' + pad2(vis.length);
             // kdo fotil: atribut u fotky, jinak výchozí autor galerie
             var credit = qs('.lb-credit', lb), name = it.dataset.author || gal.dataset.author;
             if (credit) {
@@ -891,7 +911,7 @@
         }
         function openLb(i) {
             back = document.activeElement;
-            show(i);
+            show(vis.indexOf(items[i]));
             lb.hidden = false;
             requestAnimationFrame(function () { lb.classList.add('is-open'); });
             if (lenis) lenis.stop();

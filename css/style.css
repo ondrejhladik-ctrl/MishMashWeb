@@ -859,7 +859,7 @@ a.gig:hover .gig-cta { background: var(--on-a); color: var(--a); border-color: v
 .spotify-load b { font-size: clamp(26px, calc(44 * var(--u)), 52px); font-weight: 900; text-transform: uppercase; letter-spacing: -.03em; line-height: 1; }
 .spotify-note { margin-top: 18px; font-size: 14px; opacity: .65; }
 
-/* FOTKY – hromada / mřížka */
+/* FOTKY – hromada (na mobilu mřížka) + filtr Koncerty / All */
 .gal-bar {
     position: relative; z-index: 6;
     display: flex; justify-content: flex-end; align-items: center; gap: 16px; flex-wrap: wrap;
@@ -884,6 +884,7 @@ a.gig:hover .gig-cta { background: var(--on-a); color: var(--a); border-color: v
     transition: transform 1s var(--ease-out), box-shadow .6s ease;
     touch-action: manipulation;
 }
+.gallery .ph[hidden] { display: none; }
 .gallery .ph img { width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .gallery.is-pile .ph {
     cursor: grab; touch-action: none;
