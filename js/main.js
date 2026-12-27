@@ -782,6 +782,11 @@
             node.style.setProperty('--px', ((r.top + r.height / 2 - window.innerHeight / 2) * k).toFixed(1) + 'px');
         });
     });
+    // mobil: řádek „[foto] bicí“ na úvodu je klikací celý, ne jen malá fotka
+    qsa('.st-line').forEach(function (line) {
+        var a = qs('a', line);
+        if (a) line.addEventListener('click', function (e) { if (MOBILE.matches && !a.contains(e.target)) a.click(); });
+    });
     // bez myši (mobil): druhá fotka člena se ukáže, když fotka dojede doprostřed obrazovky
     qsa('.member').forEach(function (m) {
         var photo = qs('.member-photo', m);

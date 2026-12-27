@@ -1207,8 +1207,7 @@ html.has-cursor [data-cursor], html.has-cursor [data-cursor] * { cursor: none; }
     .tb-menu::after, .tb-logo::after, .ft-credit::after { content: ""; position: absolute; inset: -16px -12px; }
     .ft-link { padding: 7px 0; }
     .ft-nav li a { padding: 9px 0; }
-    .st-line { position: relative; }
-    .pill::after { content: ""; position: absolute; inset: 0; }     /* klepnout jde na celý řádek, ne jen na malou fotku */
+    .st-line { cursor: pointer; }                                   /* klepnout jde na celý řádek (js/main.js), ne jen na malou fotku */
 
     /* bez myši není hover: jméno na Instagramu vyjede samo, barevná verze skupinové fotky se vůbec nestahuje */
     .hero-ig { font-size: min(28px, 7.2vw); line-height: 1.15; }
