@@ -36,9 +36,8 @@
     <link rel="manifest" href="/site.webmanifest">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="canonical" href="https://mish-mash.cz/clenove">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,100..900;1,100..900&amp;display=swap">
+    <link rel="preload" href="fonts/urbanist-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/urbanist-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/lenis.min.js" defer></script>
     <script src="js/main.js" defer></script>
@@ -130,16 +129,16 @@
             </h1>
             <div class="ph-bottom">
                 <p class="ph-sub">Kdo stojí za MISH MASH.</p>
-                <p class="ph-note">Najeď na fotku a uvidíš nás v pohybu. Jména si najdeš pod fotkami.</p>
+                <p class="ph-note"><span class="only-mouse">Najeď na fotku a uvidíš nás v pohybu.</span><span class="only-touch">Projeď stránku a fotky ožijí.</span> Jména si najdeš pod fotkami.</p>
             </div>
         </section>
 
         <!-- Skupinová fotka: v barvách stránky, po najetí skutečné barvy -->
         <section class="on-paper band-photo" data-edge="paper">
             <figure class="bp-figure" data-reveal>
-                <img class="bp-color" src="img/foto/kapela-1600.webp" srcset="img/foto/kapela-960.webp 960w, img/foto/kapela-1600.webp 1600w, img/foto/kapela-2000.webp 2000w" sizes="(max-width: 860px) 100vw, 76vw" width="2000" height="1333" alt="" loading="lazy" decoding="async">
+                <img class="bp-color" src="img/foto/kapela-1600.webp" srcset="img/foto/kapela-960.webp 960w, img/foto/kapela-1600.webp 1600w, img/foto/kapela-2000.webp 2000w" sizes="(max-width: 860px) 72vw, 76vw" width="2000" height="1333" alt="" loading="lazy" decoding="async">
                 <span class="ph-in">
-                    <img src="img/tri/lime/kapela-1600.webp" srcset="img/tri/lime/kapela-960.webp 960w, img/tri/lime/kapela-1600.webp 1600w, img/tri/lime/kapela-2000.webp 2000w" sizes="(max-width: 860px) 100vw, 76vw" width="2000" height="1333" alt="Kapela MISH MASH na nábřeží Vltavy v Praze" loading="lazy" decoding="async">
+                    <img src="img/tri/lime/kapela-1600.webp" srcset="img/tri/lime/kapela-960.webp 960w, img/tri/lime/kapela-1600.webp 1600w, img/tri/lime/kapela-2000.webp 2000w" sizes="(max-width: 860px) 72vw, 76vw" width="2000" height="1333" alt="Kapela MISH MASH na nábřeží Vltavy v Praze" loading="lazy" decoding="async">
                 </span>
             </figure>
         </section>

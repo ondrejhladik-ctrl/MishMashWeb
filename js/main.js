@@ -14,6 +14,7 @@
     function mq(q) { return window.matchMedia ? window.matchMedia(q) : { matches: false }; }
     var REDUCED = mq('(prefers-reduced-motion: reduce)').matches;
     var HOVER = mq('(hover: hover) and (pointer: fine)').matches;
+    var SAVE = !!(navigator.connection && navigator.connection.saveData);   // Android: „Spořič dat“
     var MOBILE = mq('(max-width: 860px), (hover: none)');      // stejné jako v CSS
 
     function qs(s, c) { return (c || document).querySelector(s); }
@@ -625,9 +626,10 @@
         if (!vid) return;
         var vis = false, playing = false;
         function preview() {
-            if (playing || REDUCED) return;
+            if (playing || REDUCED || SAVE) return;
             if (vis) { var p = vid.play(); if (p && p.catch) p.catch(function () {}); } else vid.pause();
         }
+        // video má preload="none" → začne se stahovat, až když je vidět; se zapnutým šetřením dat se náhled sám nepouští
         inView(v, function (s) { vis = s; preview(); }, { threshold: 0.15 });
         if (tc) onFrame(function () {
             if (!vis || playing) return;
@@ -854,12 +856,13 @@
             setTimeout(paintEdge, 1000);
         }
         function heap(i) { return { x: gal.clientWidth / 2 - 150, y: 120, r: (rnd(i + 3) - 0.5) * 40, s: 0.6 }; }   // kupka uprostřed
+        function flies(i) { return mode === 'pile' || i < 6; }
         function setFilter(f) {
             btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filter === f)); });
             vis = items.filter(function (it) { return f === 'all' || it.dataset.tag === f; });
             items.forEach(function (it, i) {
                 var off = vis.indexOf(it) < 0;
-                if (it.hidden && !off) { it.style.transition = 'none'; apply(it, heap(i)); }   // vrací se → vyletí z kupky
+                if (it.hidden && !off && flies(i)) { it.style.transition = 'none'; apply(it, heap(i)); }   // vrací se → vyletí z kupky
                 it.hidden = off;
             });
             void gal.offsetWidth;
@@ -872,11 +875,11 @@
         // start: všechny fotky na jedné kupce uprostřed → při příjezdu se rozletí
         gal.classList.add('is-ready', mode === 'pile' ? 'is-pile' : 'is-grid');
         if (mode === 'grid') items.forEach(function (it) { it.setAttribute('data-cursor', 'Zvětšit'); });
-        items.forEach(function (it, i) {
-            it.style.transition = 'none';
-            apply(it, heap(i));
-        });
+        // mřížka: z kupky vyletí jen prvních pár fotek, ostatní rovnou leží na svém místě → stáhnou se až při scrollování
+        items.forEach(function (it) { it.style.transition = 'none'; });
         gal.style.height = clamp(window.innerHeight * 0.92, 640, 1040) + 'px';
+        if (mode === 'grid') layout();
+        items.forEach(function (it, i) { if (flies(i)) apply(it, heap(i)); });
         void gal.offsetWidth;
         inView(gal, function (v) {
             if (!v || !first) return;
